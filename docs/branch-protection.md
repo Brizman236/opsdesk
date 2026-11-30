@@ -26,16 +26,17 @@ La fusion d'une Pull Request est conditionnée par la réussite du status check 
 
 Le workflow GitHub Actions actuel nomme toutefois son job `validate`. Le ruleset n'a donc pas encore été actualisé pour correspondre au nouveau nom du job ; le contrôle obligatoire ne doit pas être décrit comme `validate` tant que cette modification n'est pas confirmée.
 
-Dans sa version actuelle, il vérifie :
+Le workflow associé comprend désormais les contrôles suivants :
 
-- l'installation des dépendances de production avec `npm ci --omit=dev` ;
-- la syntaxe des fichiers JavaScript présents dans `src/`, à l'aide de `node --check`.
+- le job `validate` installe les dépendances de production avec `npm ci --omit=dev` et vérifie la syntaxe des fichiers JavaScript de `src/` avec `node --check` ;
+- le job `test` démarre PostgreSQL, applique les migrations et exécute les tests automatisés, dont un test d'intégration de création et de persistance d'un ticket ;
+- le job `push_to_registry` construit et publie l'image Docker après la réussite des deux jobs précédents.
 
 Si le status check requis échoue ou n'est pas fourni, la Pull Request ne satisfait pas cette condition de fusion. Dans l'état actuel, le décalage entre le contrôle requis `build` et le job `validate` doit être résolu dans le ruleset GitHub.
 
-Cette règle permet d'éviter que des modifications échouant aux contrôles automatisés actuellement définis soient intégrées dans `main`.
+Le principe du status check est de bloquer la fusion en cas de contrôle obligatoire manquant ou échoué. Toutefois, tant que le nom requis `build` ne correspond pas au job actuel `validate`, cette règle ne garantit pas à elle seule que les contrôles du workflow actuel sont imposés par le ruleset.
 
-Il faut toutefois noter que la CI ne réalise pas encore de tests fonctionnels ou de tests d'intégration. Une exécution réussie ne constitue donc pas une garantie du bon fonctionnement global de l'application.
+La CI comprend désormais un test d'intégration ciblé sur la création et la persistance d'un ticket. Cette couverture ne garantit pas le bon fonctionnement de tous les endpoints ou scénarios; de plus, le job de publication ne constitue pas un déploiement.
 
 ### 2.3 Branche source à jour avec la branche cible
 
@@ -86,14 +87,15 @@ La configuration actuelle apporte notamment les garanties suivantes :
 
 - les changements doivent passer par une Pull Request ;
 - le status check configuré `build` doit réussir, mais le workflow actuel émet le job `validate` ;
+- le workflow exécute des tests automatisés avec PostgreSQL et publie une image après leur réussite ;
 - la branche source doit être à jour avec la branche cible ;
 - les force pushes et la suppression de `main` sont bloqués.
 
 Ces mécanismes ne garantissent cependant pas l'absence de vulnérabilités ou de défauts fonctionnels.
 
-En particulier, l'absence d'approbation obligatoire signifie qu'aucune seconde personne n'est tenue de valider les changements. De plus, les contrôles CI actuels se limitent à l'installation des dépendances et à la vérification syntaxique du code JavaScript.
+En particulier, l'absence d'approbation obligatoire signifie qu'aucune seconde personne n'est tenue de valider les changements. Les tests applicatifs restent ciblés et le workflow ne réalise pas d'analyse de sécurité du code, des dépendances ou de l'image.
 
-La protection de branche constitue donc un premier niveau de contrôle du processus de développement, qui devra être renforcé à mesure que les capacités de test et de sécurité du projet évolueront.
+La protection de branche constitue donc un premier niveau de contrôle du processus de développement. La description détaillée des jobs et de leurs limites figure dans la [documentation de la pipeline CI/CD](ci-cd/ci-pipeline.md).
 
 ## 5. Évolutions possibles
 

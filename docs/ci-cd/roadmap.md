@@ -51,14 +51,12 @@ Travaux réalisés :
 
 **Objectif :** vérifier le comportement de l'application et détecter les régressions avant l'intégration des modifications.
 
-Travaux prévus :
+Travaux réalisés :
 
-- Étendre la stratégie de tests au comportement de l'API.
-- Mise en place d'un environnement PostgreSQL isolé.
-- Tests d'intégration des endpoints HTTP.
-- Vérification des réponses, des règles de validation et de la persistance.
-- Introduction de tests unitaires ciblés lorsque les règles métier le justifient.
-- Intégration des tests dans GitHub Actions.
+- Mise en place d'un environnement PostgreSQL isolé pour les tests d'intégration.
+- Test du endpoint de création d'un ticket et vérification de la réponse et de la persistance.
+- Tests du cycle de vie du serveur avec des ressources simulées.
+- Intégration des migrations et des tests dans GitHub Actions.
 
 Organisation cible :
 
@@ -67,36 +65,32 @@ Organisation cible :
 
 **Livrable :** une suite de tests reproductibles intégrée à la CI.
 
-**État :** premiers tests locaux du cycle de vie du serveur implémentés; tests d'intégration avec PostgreSQL et intégration des tests dans GitHub Actions à réaliser.
+**État :** tests du cycle de vie et test d'intégration du endpoint de création d'un ticket implémentés. GitHub Actions démarre PostgreSQL, applique les migrations et exécute les tests. Voir la [stratégie de tests](../testing/test-strategy.md) et la [pipeline CI/CD](./ci-pipeline.md).
 
-### Phase 3 — Conteneurisation
+### Phase 3 — Conteneurisation et publication d'image
 
 **Objectif :** empaqueter OpsDesk dans une image Docker reproductible et vérifier son fonctionnement dans son environnement conteneurisé.
 
-Travaux prévus :
+Travaux réalisés :
 
-- Conception du Dockerfile.
-- Choix de l'image de base et de la stratégie de construction.
-- Gestion des dépendances et de la configuration.
-- Séparation entre configuration et image.
-- Gestion des utilisateurs et des privilèges du conteneur.
-- Intégration de la base de données dans l'environnement de test conteneurisé.
-- Vérification du démarrage et du fonctionnement de l'application.
+- Construction de l'image à partir de Node.js 24 Alpine, avec un utilisateur non privilégié et les seules dépendances de production.
+- Orchestration de l'API et de PostgreSQL avec Docker Compose.
+- Ajout de tests d'intégration sur PostgreSQL dans GitHub Actions.
+- Construction et publication de l'image sur Docker Hub après la réussite de la validation et des tests.
+- Validation locale de l'endpoint de santé et du parcours de création/persistance d'un ticket.
 
-La CI évoluera vers les jobs suivants :
+La CI comprend les jobs suivants :
 
 - `validate`
 - `test`
-- `build-image`
-- `container-test`
-
-Les tests applicatifs vérifieront les fonctionnalités de l'API. Les tests du conteneur vérifieront notamment le démarrage, la configuration, le réseau, la connectivité et le comportement de l'image construite.
+- `push_to_registry`
 
 **Livrables :**
-- Dockerfile.
-- Adaptation de `compose.yaml`.
-- Documentation de la stratégie de conteneurisation.
-- Vérifications automatisées du conteneur.
+- Dockerfile et configuration Docker Compose.
+- Publication de l'image avec les tags `latest` et SHA du commit.
+- Documentation de la conteneurisation et du scénario de validation.
+
+**État :** les tests CI valident l'application avec PostgreSQL, mais ne démarrent pas l'image construite. La validation de l'environnement Compose a été réalisée localement; les limites et les points de configuration à confirmer sont décrits dans la [documentation Docker](./docker-deployment.md).
 
 ### Phase 4 — Sécurité du code et des dépendances
 
